@@ -188,7 +188,7 @@ export function ToolLayout({ tool, children }: ToolLayoutProps) {
                     <span className="text-slate-300">Result:</span> {ex.output}
                   </p>
                   {ex.note && (
-                    <p className="text-xs text-slate-500 pt-1 leading-relaxed">{ex.note}</p>
+                    <p className="text-xs text-slate-400 pt-1 leading-relaxed">{ex.note}</p>
                   )}
                 </div>
               ))}

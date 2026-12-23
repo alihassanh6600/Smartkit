@@ -249,6 +249,13 @@ export function CountdownTimer() {
             )}
           </div>
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {isComplete
+            ? 'Countdown complete. Time is up.'
+            : isRunning
+              ? 'Countdown timer running.'
+              : ''}
+        </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button

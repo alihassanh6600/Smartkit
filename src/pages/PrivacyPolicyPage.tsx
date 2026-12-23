@@ -142,7 +142,7 @@ export function PrivacyPolicyPage() {
         <section>
           <h2 className="text-xl font-semibold text-white mb-3">7. Data Retention</h2>
           <p>
-            SmartKit does not maintain a database of tool inputs or user accounts, so tool data is retained only in your browser&apos;s temporary memory during your active session. Hosting providers and third-party services (such as Google Fonts or any future email/ad services) retain standard technical logs in accordance with their own retention policies.
+            SmartKit does not maintain a database of tool inputs or user accounts, so tool data is retained only in your browser&apos;s temporary memory during your active session. Hosting providers and third-party services (such as Google Fonts, Google Apps Script &amp; Gmail for Contact Us submissions, or any future ad services) retain standard technical logs in accordance with their own retention policies.
           </p>
         </section>
 
@@ -152,7 +152,14 @@ export function PrivacyPolicyPage() {
             Depending on your location (for example under GDPR, UK GDPR, CCPA/CPRA, or similar privacy frameworks), you may have rights regarding personal data held by a website or service provider—such as the right to request access, correction, deletion, or restriction of processing, and to opt out of certain uses like personalized advertising.
           </p>
           <p>
-            Because SmartKit does not currently store personal profiles or tool inputs on its own servers, most practical controls happen directly in your browser (clearing history/cache, blocking third-party cookies, using content blockers, or resetting individual tools). If SmartKit adds accounts, analytics, ads, or a backend contact system in the future, applicable request channels will be provided here.
+            Because SmartKit does not currently store personal profiles or tool inputs on its own servers, most practical controls happen directly in your browser (clearing history/cache, blocking third-party cookies, using content blockers, or resetting individual tools). For requests regarding messages submitted through our Contact Us form, email{' '}
+            <a
+              href={`mailto:${SITE_CONFIG.contactEmail}`}
+              className="text-blue-400 hover:text-blue-300 underline underline-offset-4 break-all"
+            >
+              {SITE_CONFIG.contactEmail}
+            </a>
+            . If SmartKit adds accounts, analytics, or advertising in the future, applicable request channels will be provided here.
           </p>
         </section>
 

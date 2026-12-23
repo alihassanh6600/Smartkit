@@ -116,14 +116,13 @@ export function ToolsDirectoryPage() {
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Filter tools by category"
           className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#0a1224] border border-slate-800/85"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={!activeCategory}
+            aria-pressed={!activeCategory}
             onClick={() => handleCategoryClick('all')}
             className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               !activeCategory
@@ -140,8 +139,7 @@ export function ToolsDirectoryPage() {
               <button
                 key={category.slug}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 onClick={() => handleCategoryClick(category.slug)}
                 className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isSelected

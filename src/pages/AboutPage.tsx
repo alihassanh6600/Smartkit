@@ -133,7 +133,7 @@ export function AboutPage() {
         <div>
           <h2 className="text-lg font-semibold text-white">Explore SmartKit or share feedback</h2>
           <p className="mt-1 text-sm text-slate-400">
-            Browse all {TOOL_COUNT} live tools or visit our Contact page to prepare a tool suggestion.
+            Browse all {TOOL_COUNT} live tools or visit our Contact page to send a message or tool suggestion.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 shrink-0">
@@ -153,13 +153,13 @@ export function AboutPage() {
         </div>
       </div>
 
-      <p className="mt-8 text-xs text-slate-500">
+      <p className="mt-8 text-xs text-slate-400">
         Review our{' '}
-        <Link to="/privacy-policy" className="text-slate-400 hover:text-blue-400 underline underline-offset-2">
+        <Link to="/privacy-policy" className="text-slate-300 hover:text-blue-400 underline underline-offset-2">
           Privacy Policy
         </Link>{' '}
         and{' '}
-        <Link to="/terms-and-conditions" className="text-slate-400 hover:text-blue-400 underline underline-offset-2">
+        <Link to="/terms-and-conditions" className="text-slate-300 hover:text-blue-400 underline underline-offset-2">
           Terms &amp; Conditions
         </Link>{' '}
         for details on data handling and usage guidelines.

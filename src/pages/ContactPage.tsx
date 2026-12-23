@@ -281,7 +281,7 @@ export function ContactPage() {
                   <label htmlFor="contact-message" className={labelClassName + ' mb-0'}>
                     Message
                   </label>
-                  <span className="text-xs text-slate-500 tabular-nums">
+                  <span className="text-xs text-slate-400 tabular-nums">
                     {message.length.toLocaleString()} / {LIMITS.messageMax.toLocaleString()}
                   </span>
                 </div>

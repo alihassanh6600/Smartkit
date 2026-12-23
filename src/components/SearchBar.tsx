@@ -108,6 +108,12 @@ export function SearchBar({
           aria-label="Search SmartKit tools"
           aria-expanded={isOpen}
           aria-controls="smartkit-search-results"
+          aria-autocomplete="list"
+          aria-activedescendant={
+            isOpen && results[activeIndex]
+              ? `smartkit-search-option-${activeIndex}`
+              : undefined
+          }
           role="combobox"
           autoComplete="off"
           className={`w-full rounded-2xl bg-[#0a1226]/95 border border-slate-700/80 text-slate-100 placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 focus:outline-none transition-all duration-150 shadow-xl shadow-black/40 ${heightClass}`}
@@ -129,43 +135,47 @@ export function SearchBar({
 
       {isOpen && (query.trim().length > 0 || results.length > 0) && (
         <div
-          id="smartkit-search-results"
-          role="listbox"
           className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#0b1328] border border-slate-700/85 shadow-2xl shadow-black/70 overflow-hidden z-40"
         >
           {results.length > 0 ? (
-            <ul className="divide-y divide-slate-800/70">
+            <div
+              id="smartkit-search-results"
+              role="listbox"
+              aria-label="Matching tools"
+              className="divide-y divide-slate-800/70"
+            >
               {results.map((tool, index) => {
                 const Icon = tool.icon;
                 const isActive = index === activeIndex;
                 return (
-                  <li key={tool.slug} role="option" aria-selected={isActive}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => openTool(tool)}
-                      className={`w-full flex items-center gap-3.5 px-4 py-3 text-left transition-colors cursor-pointer ${
-                        isActive ? 'bg-[#122042] text-white' : 'text-slate-200 hover:bg-[#101c3a]'
-                      }`}
-                    >
-                      <div className="w-9 h-9 rounded-lg bg-[#0d1832] border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
+                  <div
+                    key={tool.slug}
+                    id={`smartkit-search-option-${index}`}
+                    role="option"
+                    aria-selected={isActive}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => openTool(tool)}
+                    className={`w-full flex items-center gap-3.5 px-4 py-3 text-left transition-colors cursor-pointer ${
+                      isActive ? 'bg-[#122042] text-white' : 'text-slate-200 hover:bg-[#101c3a]'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#0d1832] border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-slate-100 truncate">
+                        <span className="truncate">{tool.name}</span>
+                        <span className="text-xs font-normal text-slate-400 shrink-0">
+                          · {tool.categoryLabel}
+                        </span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-slate-100 truncate">
-                          <span className="truncate">{tool.name}</span>
-                          <span className="text-xs font-normal text-slate-400 shrink-0">
-                            · {tool.categoryLabel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">{tool.description}</p>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
-                    </button>
-                  </li>
+                      <p className="text-xs text-slate-400 truncate mt-0.5">{tool.description}</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           ) : (
             <div className="px-5 py-6 text-center">
               <p className="text-sm font-medium text-slate-200">No tools matched &ldquo;{query}&rdquo;</p>
