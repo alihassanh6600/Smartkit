@@ -38,18 +38,14 @@ export function PrivacyPolicyPage() {
               <strong className="text-slate-100">Font Requests (Google Fonts):</strong> SmartKit loads typography stylesheets and font files from Google Fonts (<code className="font-mono text-xs text-blue-300">fonts.googleapis.com</code> and <code className="font-mono text-xs text-blue-300">fonts.gstatic.com</code>). When your browser fetches those files, standard HTTP request metadata (such as your IP address and browser user-agent) is transmitted directly to Google.
             </li>
             <li>
-              <strong className="text-slate-100">Contact Form Inputs:</strong> The Contact Us form validates and formats your message locally as an email draft inside your browser. SmartKit does not transmit form inputs to a SmartKit server; information is sent only if you choose to email{' '}
-              {SITE_CONFIG.contactEmail ? (
-                <a
-                  href={`mailto:${SITE_CONFIG.contactEmail}`}
-                  className="text-blue-400 hover:text-blue-300 underline underline-offset-4"
-                >
-                  {SITE_CONFIG.contactEmail}
-                </a>
-              ) : (
-                'our support address'
-              )}{' '}
-              through your own email client, in which case your email provider&apos;s privacy policy applies.
+              <strong className="text-slate-100">Contact Form Inputs:</strong> When you submit the Contact Us form, your name, email address, subject, and message are sent over HTTPS to our serverless endpoint (<code className="font-mono text-xs text-blue-300">/.netlify/functions/contact</code>) and forwarded via a private Google Apps Script Web App and Gmail to{' '}
+              <a
+                href={`mailto:${SITE_CONFIG.contactEmail}`}
+                className="text-blue-400 hover:text-blue-300 underline underline-offset-4"
+              >
+                {SITE_CONFIG.contactEmail}
+              </a>{' '}
+              so we can respond to your inquiry. SmartKit does not store submitted messages in an application database.
             </li>
           </ul>
         </section>
@@ -88,11 +84,14 @@ export function PrivacyPolicyPage() {
         <section>
           <h2 className="text-xl font-semibold text-white mb-3">4. Third-Party Services Currently Used</h2>
           <p className="mb-3">
-            Based on the current SmartKit codebase, the only external runtime service loaded directly by the app is:
+            Based on the current SmartKit codebase, the external services used by the site are:
           </p>
           <ul className="list-disc pl-6 space-y-2 text-slate-300">
             <li>
               <strong className="text-slate-100">Google Fonts:</strong> Used to deliver the display, body, and monospace web fonts (<code className="font-mono text-xs text-blue-300">Plus Jakarta Sans</code>, <code className="font-mono text-xs text-blue-300">DM Sans</code>, and <code className="font-mono text-xs text-blue-300">JetBrains Mono</code>). Google&apos;s handling of font requests is governed by Google&apos;s privacy policy.
+            </li>
+            <li>
+              <strong className="text-slate-100">Google Apps Script &amp; Gmail (Contact Form Only):</strong> Used solely by our server-side contact function to deliver messages submitted through the Contact Us page to our support email address. Tool inputs from the 17 browser-based utilities are never sent to Google Apps Script or Gmail.
             </li>
           </ul>
           <p className="mt-3">

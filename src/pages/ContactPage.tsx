@@ -1,110 +1,159 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Info, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Loader2, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SITE_CONFIG } from '../config/site';
 import {
-  CopyButton,
-  DownloadButton,
   ResetButton,
   ValidationMessage,
-  downloadTextFile,
   inputClassName,
   labelClassName,
 } from '../components/ToolActions';
 
-type SubmitState = 'idle' | 'submitting' | 'sent' | 'prepared';
+type SubmitState = 'idle' | 'submitting' | 'sent';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const LIMITS = {
+  nameMax: 100,
+  emailMax: 254,
+  subjectMin: 3,
+  subjectMax: 150,
+  messageMin: 10,
+  messageMax: 5000,
+} as const;
 
 export function ContactPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // Honeypot spam trap
   const [error, setError] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
-
-  const formattedMessage = [
-    `Name: ${name.trim()}`,
-    `Email: ${email.trim()}`,
-    `Subject: ${subject.trim()}`,
-    '',
-    message.trim(),
-  ].join('\n');
+  const [submittedName, setSubmittedName] = useState('');
+  const inFlightRef = useRef(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter your name.');
+    if (inFlightRef.current || submitState === 'submitting') {
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || trimmedName.length > LIMITS.nameMax || /[\r\n]/.test(trimmedName)) {
+      setError(`Please enter your name (1–${LIMITS.nameMax} characters).`);
+      return;
+    }
+    if (
+      !trimmedEmail ||
+      trimmedEmail.length > LIMITS.emailMax ||
+      /[\r\n]/.test(trimmedEmail) ||
+      !EMAIL_REGEX.test(trimmedEmail)
+    ) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (subject.trim().length < 3) {
-      setError('Please enter a subject of at least 3 characters.');
+    if (
+      trimmedSubject.length < LIMITS.subjectMin ||
+      trimmedSubject.length > LIMITS.subjectMax ||
+      /[\r\n]/.test(trimmedSubject)
+    ) {
+      setError(`Please enter a subject (${LIMITS.subjectMin}–${LIMITS.subjectMax} characters).`);
       return;
     }
-    if (message.trim().length < 10) {
-      setError('Please enter a message of at least 10 characters.');
+    if (trimmedMessage.length < LIMITS.messageMin || trimmedMessage.length > LIMITS.messageMax) {
+      setError(
+        `Please enter a message between ${LIMITS.messageMin} and ${LIMITS.messageMax.toLocaleString()} characters.`
+      );
+      return;
+    }
+
+    const endpoint = SITE_CONFIG.contactFormEndpoint;
+    if (!endpoint) {
+      setError(
+        `Online form delivery is currently unavailable. Please email ${SITE_CONFIG.contactEmail} directly.`
+      );
       return;
     }
 
     setError(null);
+    setSubmitState('submitting');
+    inFlightRef.current = true;
 
-    // Real submission only when an actual backend/form endpoint is configured.
-    if (SITE_CONFIG.contactFormEndpoint) {
-      setSubmitState('submitting');
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          website,
+        }),
+      });
+
+      let data: { ok?: unknown; id?: unknown; error?: unknown } | null = null;
       try {
-        const response = await fetch(SITE_CONFIG.contactFormEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            name: name.trim(),
-            email: email.trim(),
-            subject: subject.trim(),
-            message: message.trim(),
-          }),
-        });
-        if (!response.ok) {
-          throw new Error('The contact service returned an error. Please try again later.');
-        }
-        setSubmitState('sent');
-      } catch (err) {
-        setSubmitState('idle');
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to send your message right now. Please try again later.'
-        );
+        data = (await response.json()) as { ok?: unknown; id?: unknown; error?: unknown };
+      } catch {
+        data = null;
       }
-      return;
-    }
 
-    // No backend or email service is configured: never falsely claim delivery.
-    setSubmitState('prepared');
+      if (!response.ok || !data || data.ok !== true || typeof data.id !== 'string') {
+        const serverMessage =
+          data && typeof data.error === 'string'
+            ? data.error
+            : `Unable to send your message right now. Please try again later or email ${SITE_CONFIG.contactEmail} directly.`;
+        throw new Error(serverMessage);
+      }
+
+      setSubmittedName(trimmedName);
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+      setWebsite('');
+      setSubmitState('sent');
+    } catch (err) {
+      setSubmitState('idle');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : `Unable to send your message right now. Please email ${SITE_CONFIG.contactEmail} directly.`
+      );
+    } finally {
+      inFlightRef.current = false;
+    }
   }
 
   function handleReset() {
+    inFlightRef.current = false;
     setName('');
     setEmail('');
     setSubject('');
     setMessage('');
+    setWebsite('');
     setError(null);
+    setSubmittedName('');
     setSubmitState('idle');
   }
 
-  const mailtoHref = SITE_CONFIG.contactEmail
-    ? `mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent(
-        `[SmartKit] ${subject.trim()}`
-      )}&body=${encodeURIComponent(formattedMessage)}`
-    : null;
+  const isSubmitting = submitState === 'submitting';
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 animate-fade-in">
       <SeoHead
         title="Contact Us – SmartKit"
-        description="Prepare a message, tool suggestion, or bug report for SmartKit. Review our current contact setup and privacy practices."
+        description="Send a message, tool suggestion, or bug report directly to SmartKit. Reach us online or by email."
         path="/contact"
         schemaType="ContactPage"
         schemaName="Contact SmartKit"
@@ -116,28 +165,16 @@ export function ContactPage() {
           Get in touch with SmartKit
         </h1>
         <p className="mt-4 text-base text-slate-400 leading-relaxed">
-          Have a question, tool suggestion, or bug report? Email us directly or use the form below to validate and prepare a ready-to-send email draft in your browser.
+          Have a question, tool suggestion, or bug report? Send us a message using the form below or email us directly at{' '}
+          <a
+            href={`mailto:${SITE_CONFIG.contactEmail}`}
+            className="text-blue-400 hover:text-blue-300 underline underline-offset-4 break-all"
+          >
+            {SITE_CONFIG.contactEmail}
+          </a>
+          .
         </p>
       </header>
-
-      {!SITE_CONFIG.contactFormEndpoint && SITE_CONFIG.contactEmail && (
-        <div
-          role="note"
-          className="mb-8 rounded-2xl bg-[#0b152d] border border-blue-500/30 p-5 flex items-start gap-3.5 text-sm text-slate-300"
-        >
-          <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="leading-relaxed">
-            This form works locally in your browser to format and validate your message as an email draft. It does not transmit data to a server—click <strong className="text-white">Prepare Email Draft</strong> to open it in your email app addressed to{' '}
-            <a
-              href={`mailto:${SITE_CONFIG.contactEmail}`}
-              className="text-blue-400 hover:text-blue-300 underline underline-offset-4"
-            >
-              {SITE_CONFIG.contactEmail}
-            </a>
-            , or copy the text directly.
-          </p>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 rounded-3xl bg-[#0a1224] border border-slate-800/85 p-6 sm:p-8">
@@ -148,55 +185,31 @@ export function ContactPage() {
               </div>
               <h2 className="text-xl font-bold text-white">Message sent</h2>
               <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                Thank you, {name.trim()}. Your message has been submitted to the configured contact endpoint.
+                Thank you{submittedName ? `, ${submittedName}` : ''}. Your message has been accepted for delivery to SmartKit. We will reply using the email address you provided.
               </p>
               <div className="pt-3">
-                <ResetButton label="Write another message" onClick={handleReset} />
-              </div>
-            </div>
-          ) : submitState === 'prepared' ? (
-            <div className="space-y-6">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-white">
-                    Email draft ready
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-400 leading-relaxed">
-                    Your draft has been formatted locally and has not been sent yet. Open it in your email app to send it to{' '}
-                    {SITE_CONFIG.contactEmail ?? 'SmartKit'}, or copy or download the text below.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-[#070c1b] border border-slate-800/90 p-4">
-                <pre className="whitespace-pre-wrap break-words font-mono text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  {formattedMessage}
-                </pre>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {mailtoHref && (
-                  <a
-                    href={mailtoHref}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 border border-blue-500/60 px-4 py-2 text-sm font-medium text-white transition-colors min-h-[40px] electric-glow"
-                  >
-                    <Mail className="w-4 h-4" />
-                    <span>Open in Email App</span>
-                  </a>
-                )}
-                <CopyButton text={formattedMessage} label="Copy Message" variant={mailtoHref ? 'secondary' : 'primary'} />
-                <DownloadButton
-                  label="Download .txt"
-                  onClick={() => downloadTextFile('smartkit-message.txt', formattedMessage)}
-                />
-                <ResetButton label="Edit or Start Over" onClick={() => setSubmitState('idle')} />
+                <ResetButton label="Send another message" onClick={handleReset} />
               </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              {/* Honeypot field hidden from human visitors and assistive tech */}
+              <div
+                aria-hidden="true"
+                className="absolute left-[-9999px] top-auto w-px h-px overflow-hidden"
+              >
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label htmlFor="contact-name" className={labelClassName}>
@@ -204,8 +217,11 @@ export function ContactPage() {
                   </label>
                   <input
                     id="contact-name"
+                    name="name"
                     type="text"
                     value={name}
+                    maxLength={LIMITS.nameMax}
+                    disabled={isSubmitting}
                     onChange={(e) => {
                       setName(e.target.value);
                       if (error) setError(null);
@@ -222,8 +238,11 @@ export function ContactPage() {
                   </label>
                   <input
                     id="contact-email"
+                    name="email"
                     type="email"
                     value={email}
+                    maxLength={LIMITS.emailMax}
+                    disabled={isSubmitting}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (error) setError(null);
@@ -242,8 +261,11 @@ export function ContactPage() {
                 </label>
                 <input
                   id="contact-subject"
+                  name="subject"
                   type="text"
                   value={subject}
+                  maxLength={LIMITS.subjectMax}
+                  disabled={isSubmitting}
                   onChange={(e) => {
                     setSubject(e.target.value);
                     if (error) setError(null);
@@ -255,19 +277,27 @@ export function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="contact-message" className={labelClassName}>
-                  Message
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label htmlFor="contact-message" className={labelClassName + ' mb-0'}>
+                    Message
+                  </label>
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {message.length.toLocaleString()} / {LIMITS.messageMax.toLocaleString()}
+                  </span>
+                </div>
                 <textarea
                   id="contact-message"
+                  name="message"
                   rows={5}
                   value={message}
+                  maxLength={LIMITS.messageMax}
+                  disabled={isSubmitting}
                   onChange={(e) => {
                     setMessage(e.target.value);
                     if (error) setError(null);
                   }}
                   placeholder="Describe your question, feedback, or tool idea..."
-                  className="w-full rounded-xl bg-[#070c1b] border border-slate-700/80 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-y"
+                  className="w-full rounded-xl bg-[#070c1b] border border-slate-700/80 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-y disabled:opacity-60"
                   required
                 />
               </div>
@@ -277,14 +307,14 @@ export function ContactPage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
-                  disabled={submitState === 'submitting'}
-                  className="inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-55 px-6 py-3 text-sm font-semibold text-white transition-colors cursor-pointer electric-glow min-h-[44px]"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed px-6 py-3 text-sm font-semibold text-white transition-colors cursor-pointer electric-glow min-h-[44px]"
                 >
-                  {submitState === 'submitting'
-                    ? 'Sending...'
-                    : SITE_CONFIG.contactFormEndpoint
-                    ? 'Send Message'
-                    : 'Prepare Email Draft'}
+                  {isSubmitting && (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
                 </button>
                 <ResetButton onClick={handleReset} className="min-h-[44px]" />
               </div>
