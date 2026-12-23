@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian: #050814;
+  --color-navy-950: #070c1e;
+  --color-navy-900: #0b1224;
+  --color-navy-850: #0f1830;
+  --color-navy-800: #14203d;
+  --color-electric: #3b82f6;
+  --color-electric-bright: #60a5fa;
+  --color-electric-deep: #2563eb;
+}
+
+@layer base {
+  html {
+    background-color: #050814;
+    color: #f1f5f9;
+    font-family: var(--font-body);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #050814;
+    background-image: radial-gradient(
+      ellipse 80% 50% at 50% -10%,
+      rgba(37, 99, 235, 0.14),
+      transparent 70%
+    );
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.55;
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgba(96, 165, 250, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+.electric-glow {
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35), 0 10px 30px -10px rgba(59, 130, 246, 0.45);
+}
+
+.electric-glow-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.electric-glow-hover:hover {
+  border-color: rgba(96, 165, 250, 0.42);
+  box-shadow: 0 12px 36px -18px rgba(59, 130, 246, 0.42);
+  transform: translateY(-2px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeSlideIn 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-in {
+    animation: none;
+  }
+
+  .electric-glow-hover:hover {
+    transform: none;
+  }
+}
